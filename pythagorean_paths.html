@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pythagorean Paths — Interactive Coordinate Geometry Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper-bg: #fcfbf8;
+      --ink-navy: #16243b;
+      --ink-slate: #334155;
+      --accent-emerald: #15803d;
+      --accent-gold: #d97706;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--paper-bg);
+      color: var(--ink-navy);
+    }
+
+    .font-serif-academic {
+      font-family: Georgia, 'Times New Roman', serif;
+    }
+
+    .font-mono-math {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Warm academic graph paper background */
+    .paper-grid-bg {
+      background-color: #fffefb;
+      background-image:
+        linear-gradient(to right, rgba(30, 58, 138, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 58, 138, 0.05) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    /* Subtle pulse for Finish star & Hint */
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.8; }
+      70% { transform: scale(1.65); opacity: 0; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+    .pulse-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 2.1s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+
+    /* Glowing path segment */
+    .path-glow {
+      filter: drop-shadow(0 0 5px rgba(37, 99, 235, 0.45));
+    }
+
+    .dist-card {
+      transition: all 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .dist-card:not(:disabled):hover {
+      transform: translateY(-2px);
+    }
+
+    /* Dinosaur & Unicorn Celebration Animations */
+    @keyframes dinoBounce {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-12px) rotate(3deg); }
+    }
+    @keyframes unicornFloat {
+      0%, 100% { transform: translateY(0) rotate(2deg); }
+      50% { transform: translateY(-14px) rotate(-3deg); }
+    }
+    @keyframes sparkleTwinkle {
+      0%, 100% { opacity: 0.3; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.25); }
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(560px) rotate(540deg); opacity: 0.15; }
+    }
+    .animate-dino {
+      animation: dinoBounce 1.8s ease-in-out infinite;
+    }
+    .animate-unicorn {
+      animation: unicornFloat 2.1s ease-in-out infinite;
+    }
+    .animate-sparkle {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: sparkleTwinkle 1.4s ease-in-out infinite;
+    }
+    .confetti-piece {
+      position: absolute;
+      top: -16px;
+      border-radius: 3px;
+      animation: confettiFall linear infinite;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Academic Header -->
+  <header class="bg-[#16243b] text-[#fcfbf8] border-b border-slate-800 shadow-sm sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-inner border border-emerald-400/30">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 20 L20 20 L4 4 Z"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="font-serif-academic text-xl sm:text-2xl font-bold tracking-tight leading-tight text-white">Pythagorean Paths</h1>
+          <p class="text-xs text-slate-300 hidden sm:block">Connect Start to Finish using exact rational &amp; irrational distances</p>
+        </div>
+      </div>
+
+      <!-- Session Stats Strip -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-xs">
+        <div class="bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-1.5 flex items-center gap-2">
+          <span class="text-slate-400">Time</span>
+          <span id="stat-timer" class="font-mono-math font-bold text-amber-300">00:00</span>
+        </div>
+        <div class="bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-1.5 flex items-center gap-2">
+          <span class="text-slate-400">Solved</span>
+          <span id="stat-solved" class="font-mono-math font-bold text-emerald-300">0</span>
+        </div>
+        <div class="bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-1.5 flex items-center gap-2">
+          <span class="text-slate-400">Wrong Moves</span>
+          <span id="stat-wrong" class="font-mono-math font-bold text-rose-300">0</span>
+        </div>
+        <button id="btn-replay-celebration" class="hidden px-3 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-violet-500 hover:from-emerald-400 hover:to-violet-400 text-white font-semibold shadow-sm transition flex items-center gap-1.5">
+          <span>🦖🦄 Replay Celebration</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Milestone Progress Bar & Grouped Level Selector -->
+  <section class="bg-white border-b border-slate-200/90">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 space-y-3">
+      <!-- 3-Path Unlock Progress Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span id="milestone-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
+            0 / 3 Paths to Unlock
+          </span>
+          <span id="milestone-text" class="text-xs sm:text-sm text-slate-600 font-medium">
+            Complete 3 paths to unlock your Grade Token, Google Form &amp; and Celebration!
+          </span>
+        </div>
+        <span id="total-paths-label" class="text-xs font-mono-math font-semibold text-slate-500">
+          Total Completed: 0 / 8 Levels (+0 Random)
+        </span>
+      </div>
+      <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
+        <div id="milestone-bar" class="h-full bg-gradient-to-r from-emerald-500 via-teal-500 to-amber-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+      </div>
+
+      <!-- Grouped Level Selector Pills -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div id="level-groups" class="flex flex-wrap items-center gap-3">
+          <!-- Populated by JS: 3-Step (1-3), 4-Step (4-5), 5-Step (6-8) -->
+        </div>
+        <button id="btn-random" class="px-3.5 py-1.5 rounded-xl bg-[#16243b] hover:bg-slate-800 active:scale-95 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-sm">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line>
+            <polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line>
+            <line x1="4" y1="4" x2="9" y2="9"></line>
+          </svg>
+          <span>Random Puzzle</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- Left/Center Column: Coordinate Grid (7 cols) -->
+    <section class="lg:col-span-7 flex flex-col gap-5">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <!-- Level Header -->
+        <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-[#faf8f3]">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="level-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-white">Level 1</span>
+              <span id="level-steps-badge" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">3 Steps</span>
+              <h2 id="level-title" class="font-serif-academic text-lg sm:text-xl font-bold text-[#16243b]">Warm-Up</h2>
+            </div>
+            <p id="level-desc" class="text-xs sm:text-sm text-slate-600 mt-0.5">Use every distance in your bank (in any order!) to reach Finish.</p>
+          </div>
+          <!-- Legend -->
+          <div class="flex items-center gap-3.5 text-xs font-semibold text-slate-600">
+            <span class="flex items-center gap-1.5">
+              <span class="w-3.5 h-3.5 rounded-full bg-emerald-600 inline-block border-2 border-white shadow-sm"></span>Start
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="text-amber-500 text-base leading-none">★</span>Finish
+            </span>
+          </div>
+        </div>
+
+        <!-- Live Pythagorean Feedback Strip -->
+        <div class="px-5 py-2.5 bg-[#16243b] text-slate-100 flex flex-wrap items-center justify-between gap-2 min-h-[48px]">
+          <div id="feedback-msg" class="text-xs sm:text-sm font-medium text-slate-100 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+            <span>Hover or tap any grid dot to measure its Pythagorean distance.</span>
+          </div>
+          <div id="live-formula" class="font-mono-math text-xs sm:text-sm font-semibold px-2.5 py-1 rounded-lg bg-slate-800 text-amber-300 border border-slate-700">
+            a² + b² = c²
+          </div>
+        </div>
+
+        <!-- SVG 9x9 Coordinate Grid -->
+        <div class="p-3 sm:p-5 paper-grid-bg flex justify-center items-center relative">
+          <div class="w-full max-w-[540px] aspect-square relative select-none">
+            <svg id="grid-svg" viewBox="0 0 500 500" class="w-full h-full overflow-visible touch-manipulation" aria-label="Pythagorean Coordinate Grid">
+              <g id="layer-grid"></g>
+              <g id="layer-helper"></g>
+              <g id="layer-path"></g>
+              <g id="layer-hint"></g>
+              <g id="layer-nodes"></g>
+              <g id="layer-hitboxes"></g>
+            </svg>
+          </div>
+
+          <!-- Level Complete Overlay -->
+          <div id="victory-overlay" class="hidden absolute inset-0 bg-[#16243b]/75 backdrop-blur-sm flex items-center justify-center p-4 z-20">
+            <div class="bg-[#fcfbf8] rounded-2xl shadow-2xl max-w-md w-full p-6 text-center border border-slate-200">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-3">
+                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+              </div>
+              <h3 class="font-serif-academic text-2xl font-bold text-[#16243b]">Path Complete!</h3>
+              <p id="victory-subtitle" class="text-sm text-slate-600 mt-1">You connected Start to Finish using every distance.</p>
+              <div id="victory-summary" class="mt-4 p-3 rounded-xl bg-white border border-slate-200 text-left font-mono-math text-xs text-slate-700 space-y-1 max-h-36 overflow-y-auto">
+              </div>
+              <div class="mt-5 flex items-center justify-center gap-3">
+                <button id="btn-victory-replay" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-100 text-sm font-semibold transition">
+                  Replay
+                </button>
+                <button id="btn-victory-next" class="px-5 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-semibold shadow-sm transition">
+                  Next Level →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bottom Controls Bar -->
+        <div class="px-5 py-3.5 border-t border-slate-100 bg-[#faf8f3] flex flex-wrap items-center justify-between gap-3">
+          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+            <div class="relative">
+              <input type="checkbox" id="toggle-helper" class="sr-only peer" checked>
+              <div class="w-10 h-6 bg-slate-300 rounded-full peer peer-checked:bg-emerald-600 transition-colors"></div>
+              <div class="absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform peer-checked:translate-x-4 shadow-sm"></div>
+            </div>
+            <span class="text-xs sm:text-sm font-semibold text-slate-700">Triangle Helper</span>
+          </label>
+
+          <div class="flex items-center gap-2">
+            <button id="btn-undo" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 disabled:opacity-40">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"></path><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"></path></svg>
+              Undo Move
+            </button>
+            <button id="btn-reset" class="px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+              Reset
+            </button>
+            <button id="btn-hint" class="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"></path><path d="M10 22h4"></path><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path></svg>
+              Hint
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Distance Bank + Learning Tabs (5 cols) -->
+    <aside class="lg:col-span-5 flex flex-col gap-5">
+
+      <!-- Distance Bank -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="font-serif-academic text-lg font-bold text-[#16243b]">Distance Bank</h3>
+            <p class="text-xs text-slate-500">Use every length in any order. Click a card to filter, or click any valid dot.</p>
+          </div>
+          <span id="bank-counter" class="font-mono-math text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 shrink-0">0 / 3 used</span>
+        </div>
+
+        <div id="distance-bank" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-3 gap-2.5">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Current Path Log -->
+        <div class="mt-4 pt-3.5 border-t border-slate-100">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Your Path</span>
+            <span id="current-pos-badge" class="font-mono-math text-xs font-semibold text-blue-700">At (1, 1)</span>
+          </div>
+          <div id="path-log" class="flex flex-wrap gap-1.5 text-xs font-mono-math text-slate-600 min-h-[28px]">
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabbed Learning Panel -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="grid grid-cols-3 border-b border-slate-200 bg-[#faf8f3] text-xs sm:text-sm font-semibold">
+          <button data-tab="how-to-play" class="guide-tab py-3 px-2 text-center border-b-2 border-[#16243b] text-[#16243b] bg-white transition">
+            How to Play
+          </button>
+          <button data-tab="pythag-guide" class="guide-tab py-3 px-2 text-center border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+            Pythagorean Guide
+          </button>
+          <button data-tab="math-ideas" class="guide-tab py-3 px-2 text-center border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+            Math Ideas
+          </button>
+        </div>
+
+        <!-- Tab 1: How to Play -->
+        <div id="tab-how-to-play" class="guide-panel p-5 text-sm text-slate-600 space-y-2.5">
+          <ol class="space-y-2 list-decimal list-inside">
+            <li><strong class="text-[#16243b]">Connect Start to Finish:</strong> Travel from the green <strong class="text-emerald-700">Start</strong> pin to the gold <strong class="text-amber-600">★ Finish</strong> star.</li>
+            <li><strong class="text-[#16243b]">Use Every Distance:</strong> Each length in your Distance Bank must be used once—in <em>any</em> order!</li>
+            <li><strong class="text-[#16243b]">Measure Diagonals:</strong> Hover or tap any dot to see its right triangle (<span class="font-mono-math">Δx, Δy</span>) and exact length <span class="font-mono-math">√(Δx² + Δy²)</span>.</li>
+            <li><strong class="text-[#16243b]">Unlock the Reward:</strong> Complete at least <strong>3 paths</strong> to unlock the Celebration and your Grade Token for Google Form submission!</li>
+          </ol>
+        </div>
+
+        <!-- Tab 2: Pythagorean Guide -->
+        <div id="tab-pythag-guide" class="guide-panel hidden p-5 text-sm text-slate-600 space-y-4">
+          <div class="flex items-center gap-4 bg-[#faf8f3] p-3.5 rounded-xl border border-slate-200">
+            <svg viewBox="0 0 115 85" class="w-24 h-20 shrink-0">
+              <line x1="15" y1="70" x2="95" y2="70" stroke="#15803d" stroke-width="2.5" stroke-dasharray="4 3"/>
+              <line x1="95" y1="70" x2="95" y2="15" stroke="#15803d" stroke-width="2.5" stroke-dasharray="4 3"/>
+              <line x1="15" y1="70" x2="95" y2="15" stroke="#1d4ed8" stroke-width="3"/>
+              <rect x="85" y="60" width="10" height="10" fill="none" stroke="#94a3b8" stroke-width="1.5"/>
+              <text x="54" y="82" font-size="11" font-weight="700" fill="#15803d" text-anchor="middle">a = Δx</text>
+              <text x="105" y="45" font-size="11" font-weight="700" fill="#15803d" text-anchor="middle">b</text>
+              <text x="48" y="36" font-size="12" font-weight="800" fill="#1d4ed8" text-anchor="middle">c</text>
+            </svg>
+            <div class="text-xs space-y-1">
+              <div class="font-mono-math font-bold text-[#16243b] text-sm">c = √(Δx² + Δy²)</div>
+              <p>Every diagonal segment on the coordinate grid is the hypotenuse of a right triangle with horizontal leg <strong>Δx</strong> and vertical leg <strong>Δy</strong>.</p>
+            </div>
+          </div>
+
+          <div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Quick-Reference Irrational &amp; Diagonal Lengths</h4>
+            <div class="grid grid-cols-2 gap-1.5 font-mono-math text-xs">
+              <div class="flex justify-between bg-[#faf8f3] px-2.5 py-1.5 rounded-lg border border-slate-200/70">
+                <span class="font-bold text-blue-800">√2</span><span class="text-slate-500">1×1 (1²+1²)</span>
+              </div>
+              <div class="flex justify-between bg-[#faf8f3] px-2.5 py-1.5 rounded-lg border border-slate-200/70">
+                <span class="font-bold text-blue-800">√5</span><span class="text-slate-500">2×1 (2²+1²)</span>
+              </div>
+              <div class="flex justify-between bg-[#faf8f3] px-2.5 py-1.5 rounded-lg border border-slate-200/70">
+                <span class="font-bold text-blue-800">√8</span><span class="text-slate-500">2×2 (2²+2²)</span>
+              </div>
+              <div class="flex justify-between bg-[#faf8f3] px-2.5 py-1.5 rounded-lg border border-slate-200/70">
+                <span class="font-bold text-blue-800">√10</span><span class="text-slate-500">3×1 (3²+1²)</span>
+              </div>
+              <div class="flex justify-between bg-[#faf8f3] px-2.5 py-1.5 rounded-lg border border-slate-200/70">
+                <span class="font-bold text-blue-800">√13</span><span class="text-slate-500">3×2 (3²+2²)</span>
+              </div>
+              <div class="flex justify-between bg-[#faf8f3] px-2.5 py-1.5 rounded-lg border border-slate-200/70">
+                <span class="font-bold text-blue-800">√17</span><span class="text-slate-500">4×1 (4²+1²)</span>
+              </div>
+              <div class="col-span-2 flex justify-between bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-emerald-200">
+                <span class="font-bold text-emerald-900">5 = √25</span><span class="text-emerald-800">3×4 diagonal OR 5×0 straight!</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Math Ideas -->
+        <div id="tab-math-ideas" class="guide-panel hidden p-5 text-sm text-slate-600 space-y-3">
+          <div class="p-3 rounded-xl bg-blue-50/70 border border-blue-100">
+            <h4 class="font-bold text-blue-950 text-xs uppercase tracking-wider mb-1">1. Vector Commutativity</h4>
+            <p class="text-xs leading-relaxed">Each move is a displacement vector <span class="font-mono-math">(Δx, Δy)</span>. Adding vectors in any order reaches the exact same destination, which is why multiple valid paths exist!</p>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-100">
+            <h4 class="font-bold text-emerald-950 text-xs uppercase tracking-wider mb-1">2. Pythagorean Triples</h4>
+            <p class="text-xs leading-relaxed">Whole numbers like <strong>5</strong> can be diagonal! Because <span class="font-mono-math">3² + 4² = 5²</span>, a length of 5 can jump 3 units across and 4 units up (Level 5).</p>
+          </div>
+          <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-100">
+            <h4 class="font-bold text-amber-950 text-xs uppercase tracking-wider mb-1">3. Exact Irrational Numbers</h4>
+            <p class="text-xs leading-relaxed">Irrational numbers like <span class="font-mono-math">√2, √5, √10</span> have endless non-repeating decimals, yet on a dot grid they represent <em>exact</em> geometric lengths.</p>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Grade Token & Google Form Submission Section -->
+  <section id="submission-section" class="max-w-7xl w-full mx-auto px-4 sm:px-6 pb-12">
+    <!-- Locked State (Shown while completedPaths < 3) -->
+    <div id="submission-locked" class="bg-white rounded-2xl border-2 border-dashed border-slate-300 p-8 text-center shadow-sm">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 text-slate-500 flex items-center justify-center mb-3">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+      <h3 class="font-serif-academic text-xl font-bold text-[#16243b]">Grade Token &amp; Submission Locked</h3>
+      <p class="text-sm text-slate-600 mt-1.5 max-w-lg mx-auto">
+        Complete at least <strong>3 paths</strong> to unlock your Grade Token, Google Form submission, and a special celebration!
+      </p>
+      <div class="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold font-mono-math">
+        <span id="locked-progress-pill">0 / 3 Paths Completed</span>
+      </div>
+    </div>
+
+    <!-- Unlocked State (Shown once completedPaths >= 3) -->
+    <div id="submission-unlocked" class="hidden bg-white rounded-2xl border border-emerald-200 shadow-md overflow-hidden">
+      <div class="px-6 py-4 bg-gradient-to-r from-[#16243b] to-emerald-900 text-white flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-400/20 text-emerald-200 border border-emerald-400/30 mb-1">
+            ✓ Unlocked (3+ Paths Completed)
+          </span>
+          <h3 class="font-serif-academic text-xl sm:text-2xl font-bold">Grade Token &amp; Google Form Submission</h3>
+        </div>
+        <button id="btn-unlocked-celebrate" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs sm:text-sm font-semibold border border-white/20 transition">
+          🦖🦄 View Celebration
+        </button>
+      </div>
+
+      <div class="p-6 space-y-6">
+        <!-- Student Name & Live Token Generator -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+          <div class="md:col-span-4">
+            <label for="student-name" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+              Student Name
+            </label>
+            <input
+              type="text"
+              id="student-name"
+              placeholder="Enter your full name..."
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-[#fcfbf8] text-sm font-medium text-[#16243b] focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+            />
+          </div>
+          <div class="md:col-span-8">
+            <label for="grade-token-box" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+              Your Live Grade Token (Copy &amp; Paste into the Form Below)
+            </label>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                id="grade-token-box"
+                readonly
+                class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 font-mono-math text-xs text-slate-800 select-all"
+              />
+              <button id="btn-copy-token" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-semibold transition shrink-0 flex items-center justify-center gap-1.5 shadow-sm">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span id="copy-token-label">Copy Grade Token</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Embedded Google Form -->
+        <div class="border-t border-slate-200 pt-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h4 class="font-serif-academic text-base font-bold text-[#16243b]">Submit Your Work</h4>
+            <a
+              href="https://docs.google.com/forms/d/e/1FAIpQLSc0W7fmAdq4aqdj7EnpHUwUtPaEytTZEi2zrik5QBsSMHIIvw/viewform"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-xs font-semibold text-blue-700 hover:text-blue-900 underline underline-offset-2"
+            >
+              Open Google Form in New Tab ↗
+            </a>
+          </div>
+          <div class="rounded-xl overflow-hidden border border-slate-200 bg-[#fcfbf8]">
+            <iframe
+              src="https://docs.google.com/forms/d/e/1FAIpQLSc0W7fmAdq4aqdj7EnpHUwUtPaEytTZEi2zrik5QBsSMHIIvw/viewform?embedded=true"
+              width="100%"
+              height="640"
+              frameborder="0"
+              marginheight="0"
+              marginwidth="0"
+              title="Pythagorean Paths Google Form Submission"
+            >Loading…</iframe>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Dinosaur & Unicorn Celebration Modal Overlay -->
+  <div id="celebration-modal" class="hidden fixed inset-0 z-50 bg-[#16243b]/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="relative bg-gradient-to-b from-[#fffdf7] via-white to-emerald-50/60 rounded-3xl shadow-2xl max-w-2xl w-full p-6 sm:p-8 text-center border-2 border-amber-300 overflow-hidden">
+      <!-- Confetti Container -->
+      <div id="confetti-container" class="absolute inset-0 overflow-hidden pointer-events-none"></div>
+
+      <div class="relative z-10">
+        <!-- Prominent Speech Bubble Banner -->
+        <div class="inline-block relative bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 text-[#16243b] px-7 py-3 rounded-2xl shadow-lg border-2 border-amber-500 mb-5">
+          <span class="font-serif-academic text-2xl sm:text-3xl font-extrabold tracking-tight">
+            Michael asked us to come and congratulate you!
+          </span>
+          <div class="w-4 h-4 bg-yellow-300 border-r-2 border-b-2 border-amber-500 rotate-45 absolute -bottom-2 left-1/2 -translate-x-1/2"></div>
+        </div>
+
+        <h2 class="font-serif-academic text-xl sm:text-2xl font-bold text-[#16243b]">
+          Well Done!
+        </h2>
+        <p class="text-sm text-slate-600 mt-1">
+          Amazing work completing 3+ Pythagorean Paths! Your Grade Token &amp; Google Form are now unlocked.
+        </p>
+
+        <!-- Animated SVG Dinosaur & Magical Unicorn -->
+        <div class="my-5 flex flex-wrap items-center justify-center gap-6 sm:gap-10">
+          <!-- Friendly Green Dinosaur SVG -->
+          <svg viewBox="0 0 180 160" class="w-36 h-32 sm:w-44 sm:h-40 animate-dino drop-shadow-md" aria-label="Friendly Green Dinosaur">
+            <!-- Tail -->
+            <path d="M45 112 Q12 118 16 96 Q24 102 48 96 Z" fill="#22c55e" stroke="#15803d" stroke-width="3" stroke-linejoin="round"/>
+            <!-- Spikes -->
+            <polygon points="55,68 62,56 70,68" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+            <polygon points="44,82 48,70 57,78" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+            <polygon points="36,96 36,84 46,90" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+            <!-- Body -->
+            <ellipse cx="78" cy="104" rx="34" ry="26" fill="#22c55e" stroke="#15803d" stroke-width="3"/>
+            <!-- Belly -->
+            <ellipse cx="88" cy="108" rx="18" ry="15" fill="#bbf7d0"/>
+            <!-- Legs -->
+            <rect x="58" y="122" width="14" height="22" rx="6" fill="#16a34a" stroke="#15803d" stroke-width="3"/>
+            <rect x="86" y="122" width="14" height="22" rx="6" fill="#16a34a" stroke="#15803d" stroke-width="3"/>
+            <!-- Little Arm -->
+            <path d="M104 96 Q118 96 118 104" fill="none" stroke="#15803d" stroke-width="5" stroke-linecap="round"/>
+            <!-- Neck & Head -->
+            <path d="M84 82 Q92 42 124 42 Q152 42 152 62 Q152 78 124 78 L106 86 Z" fill="#22c55e" stroke="#15803d" stroke-width="3" stroke-linejoin="round"/>
+            <!-- Eye & Cheek -->
+            <circle cx="122" cy="54" r="5" fill="#ffffff"/>
+            <circle cx="124" cy="54" r="2.6" fill="#0f172a"/>
+            <circle cx="132" cy="64" r="4" fill="#fca5a5" opacity="0.8"/>
+            <!-- Happy Smile -->
+            <path d="M126 70 Q138 75 147 67" fill="none" stroke="#14532d" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- Party Sparkle -->
+            <path d="M26 42 L30 32 L34 42 L44 46 L34 50 L30 60 L26 50 L16 46 Z" fill="#f59e0b" class="animate-sparkle"/>
+          </svg>
+
+          <!-- Magical Rainbow Unicorn SVG -->
+          <svg viewBox="0 0 180 160" class="w-36 h-32 sm:w-44 sm:h-40 animate-unicorn drop-shadow-md" aria-label="Magical Unicorn">
+            <!-- Rainbow Tail -->
+            <path d="M132 104 Q165 92 162 122 Q150 112 132 116 Z" fill="#ec4899"/>
+            <path d="M134 109 Q158 104 155 126 Q146 118 134 120 Z" fill="#38bdf8"/>
+            <!-- Legs -->
+            <rect x="68" y="120" width="12" height="24" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="2.5"/>
+            <rect x="112" y="120" width="12" height="24" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="2.5"/>
+            <rect x="68" y="138" width="12" height="6" rx="2" fill="#a855f7"/>
+            <rect x="112" y="138" width="12" height="6" rx="2" fill="#a855f7"/>
+            <!-- Body -->
+            <ellipse cx="96" cy="104" rx="36" ry="23" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
+            <!-- Rainbow Mane -->
+            <path d="M74 52 Q96 46 98 76 Q88 74 82 84 Q74 72 74 52 Z" fill="#f43f5e"/>
+            <path d="M78 58 Q96 56 96 80 Q86 80 82 88 Z" fill="#facc15"/>
+            <path d="M82 66 Q96 66 94 86 Q86 86 84 92 Z" fill="#38bdf8"/>
+            <!-- Neck & Head -->
+            <path d="M82 88 L74 52 Q70 36 52 44 L34 56 Q28 62 35 70 L56 72 L64 94 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="3" stroke-linejoin="round"/>
+            <!-- Golden Horn -->
+            <polygon points="56,42 36,16 66,38" fill="#facc15" stroke="#d97706" stroke-width="2.5" stroke-linejoin="round"/>
+            <!-- Ear -->
+            <polygon points="68,40 76,26 80,44" fill="#ffffff" stroke="#cbd5e1" stroke-width="2.5"/>
+            <!-- Eye & Blush -->
+            <circle cx="56" cy="54" r="3.5" fill="#0f172a"/>
+            <circle cx="55" cy="53" r="1.2" fill="#ffffff"/>
+            <circle cx="46" cy="63" r="4" fill="#f9a8d4" opacity="0.8"/>
+            <!-- Sparkles -->
+            <path d="M142 36 L146 26 L150 36 L160 40 L150 44 L146 54 L142 44 L132 40 Z" fill="#a855f7" class="animate-sparkle"/>
+            <path d="M20 90 L23 83 L26 90 L33 93 L26 96 L23 103 L20 96 L13 93 Z" fill="#38bdf8" class="animate-sparkle"/>
+          </svg>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap items-center justify-center gap-3 mt-4">
+          <button id="btn-claim-token" class="px-6 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-sm shadow-md transition">
+            Claim Grade Token &amp; Submit ↓
+          </button>
+          <button id="btn-keep-playing" class="px-5 py-3 rounded-xl bg-white hover:bg-slate-100 text-[#16243b] border border-slate-300 font-semibold text-sm transition">
+            Keep Playing More Paths
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * PYTHAGOREAN PATHS — Interactive Coordinate Geometry Game
+     * 8 mathematically verified levels (3 three-step, 2 four-step, 3 five-step),
+     * Random Puzzle generator, 3-path unlock milestone with Dinosaur & Unicorn Celebration,
+     * and decodable MATH-GRADE:: Base64 token + Google Form submission.
+     */
+
+    const GRID_SIZE = 9; // 0..8 x 0..8
+    const SVG_SIZE = 500;
+    const PADDING = 42;
+    const CELL_STEP = (SVG_SIZE - PADDING * 2) / (GRID_SIZE - 1);
+
+    // Exact 8-level progression
+    const LEVELS = [
+      // 3-Step Levels (1-3)
+      {
+        id: 1, group: '3-Step (1–3)', steps: 3, name: 'Warm-Up',
+        desc: 'Start easy with 3 steps: use 2, √2, and 3 in any order.',
+        start: { x: 1, y: 1 }, finish: { x: 4, y: 5 },
+        bankSq: [4, 2, 9],
+        solution: [{ x: 1, y: 1 }, { x: 3, y: 1 }, { x: 4, y: 2 }, { x: 4, y: 5 }]
+      },
+      {
+        id: 2, group: '3-Step (1–3)', steps: 3, name: 'First Diagonals',
+        desc: 'Combine √5, 2, and √8 to climb across the grid.',
+        start: { x: 1, y: 2 }, finish: { x: 6, y: 6 },
+        bankSq: [5, 4, 8],
+        solution: [{ x: 1, y: 2 }, { x: 2, y: 4 }, { x: 4, y: 4 }, { x: 6, y: 6 }]
+      },
+      {
+        id: 3, group: '3-Step (1–3)', steps: 3, name: "Knight's Leap",
+        desc: 'Use √10, √5, and 2 to reach Finish and unlock your celebration!',
+        start: { x: 1, y: 1 }, finish: { x: 7, y: 4 },
+        bankSq: [10, 5, 4],
+        solution: [{ x: 1, y: 1 }, { x: 4, y: 2 }, { x: 5, y: 4 }, { x: 7, y: 4 }]
+      },
+      // 4-Step Levels (4-5)
+      {
+        id: 4, group: '4-Step (4–5)', steps: 4, name: 'Diagonal Detour',
+        desc: 'Step up to 4 moves: 2, √5, √2, and 3.',
+        start: { x: 1, y: 1 }, finish: { x: 7, y: 5 },
+        bankSq: [4, 5, 2, 9],
+        solution: [{ x: 1, y: 1 }, { x: 1, y: 3 }, { x: 3, y: 4 }, { x: 4, y: 5 }, { x: 7, y: 5 }]
+      },
+      {
+        id: 5, group: '4-Step (4–5)', steps: 4, name: 'The 3-4-5 Secret',
+        desc: 'Remember: a length of 5 can jump diagonally (3² + 4² = 5²)!',
+        start: { x: 0, y: 1 }, finish: { x: 7, y: 7 },
+        bankSq: [25, 2, 5, 9],
+        solution: [{ x: 0, y: 1 }, { x: 4, y: 4 }, { x: 5, y: 5 }, { x: 7, y: 4 }, { x: 7, y: 7 }]
+      },
+      // 5-Step Levels (6-8)
+      {
+        id: 6, group: '5-Step (6–8)', steps: 5, name: 'Classic Five',
+        desc: 'Five moves: 2, √2, 3, √5, and 1 in any order.',
+        start: { x: 0, y: 1 }, finish: { x: 6, y: 6 },
+        bankSq: [4, 2, 9, 5, 1],
+        solution: [{ x: 0, y: 1 }, { x: 2, y: 1 }, { x: 3, y: 2 }, { x: 3, y: 5 }, { x: 5, y: 6 }, { x: 6, y: 6 }]
+      },
+      {
+        id: 7, group: '5-Step (6–8)', steps: 5, name: 'Irrational Maze',
+        desc: 'Master irrational diagonals: √5, √8, √10, 2, and √2.',
+        start: { x: 1, y: 0 }, finish: { x: 3, y: 7 },
+        bankSq: [5, 8, 10, 4, 2],
+        solution: [{ x: 1, y: 0 }, { x: 3, y: 1 }, { x: 5, y: 3 }, { x: 6, y: 6 }, { x: 4, y: 6 }, { x: 3, y: 7 }]
+      },
+      {
+        id: 8, group: '5-Step (6–8)', steps: 5, name: 'Pythagorean Master',
+        desc: 'Final challenge: √13, 3, √5, √5, and √2 from (0,0) to (7,7).',
+        start: { x: 0, y: 0 }, finish: { x: 7, y: 7 },
+        bankSq: [13, 9, 5, 5, 2],
+        solution: [{ x: 0, y: 0 }, { x: 2, y: 3 }, { x: 5, y: 3 }, { x: 7, y: 4 }, { x: 6, y: 6 }, { x: 7, y: 7 }]
+      }
+    ];
+
+    // Session & Game State
+    const state = {
+      currentLevelIndex: 0,
+      isRandomLevel: false,
+      randomCounter: 0,
+      level: null,
+      bank: [],
+      selectedCardId: null,
+      path: [],
+      hoveredPoint: null,
+      showHelper: true,
+      hintPoint: null,
+      completedCurrent: false,
+      // Progress & Telemetry
+      startTimeMs: Date.now(),
+      elapsedSeconds: 0,
+      attemptedMoves: 0,
+      wrongMoves: 0,
+      completedLevelIds: new Set(),
+      completedRandomCount: 0,
+      celebrationShown: false
+    };
+
+    // DOM References
+    const elLevelGroups = document.getElementById('level-groups');
+    const elLevelBadge = document.getElementById('level-badge');
+    const elLevelStepsBadge = document.getElementById('level-steps-badge');
+    const elLevelTitle = document.getElementById('level-title');
+    const elLevelDesc = document.getElementById('level-desc');
+    const elFeedback = document.getElementById('feedback-msg');
+    const elLiveFormula = document.getElementById('live-formula');
+    const elBank = document.getElementById('distance-bank');
+    const elBankCounter = document.getElementById('bank-counter');
+    const elPathLog = document.getElementById('path-log');
+    const elCurrentPos = document.getElementById('current-pos-badge');
+    const elVictoryOverlay = document.getElementById('victory-overlay');
+    const elVictorySummary = document.getElementById('victory-summary');
+    const elToggleHelper = document.getElementById('toggle-helper');
+
+    // Progress & Submission DOM
+    const elStatTimer = document.getElementById('stat-timer');
+    const elStatSolved = document.getElementById('stat-solved');
+    const elStatWrong = document.getElementById('stat-wrong');
+    const elMilestoneBadge = document.getElementById('milestone-badge');
+    const elMilestoneText = document.getElementById('milestone-text');
+    const elMilestoneBar = document.getElementById('milestone-bar');
+    const elTotalPathsLabel = document.getElementById('total-paths-label');
+    const elLockedProgressPill = document.getElementById('locked-progress-pill');
+    const elSubmissionLocked = document.getElementById('submission-locked');
+    const elSubmissionUnlocked = document.getElementById('submission-unlocked');
+    const elStudentName = document.getElementById('student-name');
+    const elGradeTokenBox = document.getElementById('grade-token-box');
+    const elBtnReplayCelebration = document.getElementById('btn-replay-celebration');
+    const elCelebrationModal = document.getElementById('celebration-modal');
+    const elConfettiContainer = document.getElementById('confetti-container');
+
+    // SVG Layers
+    const layerGrid = document.getElementById('layer-grid');
+    const layerHelper = document.getElementById('layer-helper');
+    const layerPath = document.getElementById('layer-path');
+    const layerHint = document.getElementById('layer-hint');
+    const layerNodes = document.getElementById('layer-nodes');
+    const layerHitboxes = document.getElementById('layer-hitboxes');
+
+    // --- Math & SVG Helpers ---
+
+    function formatDist(distSq) {
+      const root = Math.sqrt(distSq);
+      return Number.isInteger(root) ? String(root) : `√${distSq}`;
+    }
+
+    function distSqBetween(a, b) {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      return dx * dx + dy * dy;
+    }
+
+    function samePoint(a, b) {
+      return a && b && a.x === b.x && a.y === b.y;
+    }
+
+    function toSvg(x, y) {
+      return {
+        sx: PADDING + x * CELL_STEP,
+        sy: SVG_SIZE - PADDING - y * CELL_STEP
+      };
+    }
+
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, v);
+      }
+      return el;
+    }
+
+    function setFeedback(text, tone = 'info') {
+      const colors = {
+        info: 'bg-emerald-400',
+        success: 'bg-emerald-400',
+        error: 'bg-rose-400',
+        hint: 'bg-amber-400'
+      };
+      elFeedback.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0 ${colors[tone] || colors.info}"></span><span>${text}</span>`;
+    }
+
+    function getTotalSolvedPaths() {
+      return state.completedLevelIds.size + state.completedRandomCount;
+    }
+
+    // --- Live Timer & Token Generation ---
+
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function sanitizeAscii(str) {
+      const cleaned = (str || '').replace(/[^\x20-\x7E]/g, '').replace(/\|/g, '-').trim();
+      return cleaned || 'Student';
+    }
+
+    function updateGradeToken() {
+      if (getTotalSolvedPaths() < 3) return;
+      const studentName = sanitizeAscii(elStudentName.value);
+      const levelStatuses = LEVELS.map(l => `L${l.id}:${state.completedLevelIds.has(l.id) ? 'OK' : '--'}`);
+      if (state.completedRandomCount > 0) {
+        levelStatuses.push(`Rand:${state.completedRandomCount}`);
+      }
+      const payload = [
+        'PythagoreanPaths',
+        studentName,
+        `Solved:${getTotalSolvedPaths()}`,
+        `Attempted:${state.attemptedMoves}`,
+        `WrongMoves:${state.wrongMoves}`,
+        `TimeSec:${state.elapsedSeconds}`,
+        `Levels:${levelStatuses.join(',')}`,
+        `TS:${new Date().toISOString()}`
+      ].join('|');
+
+      elGradeTokenBox.value = 'MATH-GRADE::' + btoa(payload);
+    }
+
+    setInterval(() => {
+      state.elapsedSeconds = Math.floor((Date.now() - state.startTimeMs) / 1000);
+      elStatTimer.textContent = formatTime(state.elapsedSeconds);
+      if (getTotalSolvedPaths() >= 3) {
+        updateGradeToken();
+      }
+    }, 1000);
+
+    // --- Progress UI & Celebration ---
+
+    function updateProgressUI() {
+      const solved = getTotalSolvedPaths();
+      elStatSolved.textContent = solved;
+      elStatWrong.textContent = state.wrongMoves;
+      elTotalPathsLabel.textContent = `Total Completed: ${state.completedLevelIds.size} / 8 Levels (+${state.completedRandomCount} Random)`;
+
+      const pct = Math.min(100, Math.round((solved / 3) * 100));
+      elMilestoneBar.style.width = `${pct}%`;
+
+      if (solved < 3) {
+        elMilestoneBadge.textContent = `${solved} / 3 Paths to Unlock`;
+        elMilestoneBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200';
+        elLockedProgressPill.textContent = `${solved} / 3 Paths Completed`;
+      } else {
+        elMilestoneBadge.textContent = '3 / 3 Unlocked!';
+        elMilestoneBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
+        elMilestoneText.textContent = 'Unlocked! Claim your Grade Token below or keep solving more paths.';
+        elSubmissionLocked.classList.add('hidden');
+        elSubmissionUnlocked.classList.remove('hidden');
+        elBtnReplayCelebration.classList.remove('hidden');
+        updateGradeToken();
+      }
+    }
+
+    function launchConfetti() {
+      elConfettiContainer.innerHTML = '';
+      const colors = ['#22c55e', '#facc15', '#ec4899', '#38bdf8', '#a855f7', '#f97316'];
+      for (let i = 0; i < 36; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${Math.random() * 100}%`;
+        piece.style.width = `${6 + Math.random() * 6}px`;
+        piece.style.height = `${10 + Math.random() * 8}px`;
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.animationDuration = `${2.2 + Math.random() * 2.2}s`;
+        piece.style.animationDelay = `${Math.random() * 1.4}s`;
+        elConfettiContainer.appendChild(piece);
+      }
+    }
+
+    function openCelebrationModal() {
+      launchConfetti();
+      elCelebrationModal.classList.remove('hidden');
+    }
+
+    function closeCelebrationModal() {
+      elCelebrationModal.classList.add('hidden');
+    }
+
+    // --- Level Loading & Random Puzzle Generator ---
+
+    function loadLevel(index) {
+      state.currentLevelIndex = index;
+      state.isRandomLevel = false;
+      startLevelData(LEVELS[index]);
+      renderLevelGroups();
+    }
+
+    function generateRandomLevel() {
+      const stepVectors = [
+        [1, 0], [0, 1], [2, 0], [0, 2], [1, 1], [2, 1], [1, 2],
+        [3, 1], [1, 3], [2, 2], [3, 2], [2, 3]
+      ];
+      const numSteps = 4;
+      let bestPath = null;
+
+      for (let attempt = 0; attempt < 60; attempt++) {
+        const start = { x: Math.floor(Math.random() * 3), y: Math.floor(Math.random() * 3) };
+        const path = [start];
+        const used = new Set([`${start.x},${start.y}`]);
+
+        for (let s = 0; s < numSteps; s++) {
+          const curr = path[path.length - 1];
+          const candidates = [];
+          for (const [vx, vy] of stepVectors) {
+            for (const [sx, sy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+              const nx = curr.x + vx * sx;
+              const ny = curr.y + vy * sy;
+              const key = `${nx},${ny}`;
+              if (nx >= 0 && nx < GRID_SIZE && ny >= 0 && ny < GRID_SIZE && !used.has(key)) {
+                candidates.push({ x: nx, y: ny });
+              }
+            }
+          }
+          if (!candidates.length) break;
+          const next = candidates[Math.floor(Math.random() * candidates.length)];
+          path.push(next);
+          used.add(`${next.x},${next.y}`);
+        }
+
+        if (path.length === numSteps + 1 && distSqBetween(path[0], path[numSteps]) >= 13) {
+          bestPath = path;
+          break;
+        }
+      }
+
+      if (!bestPath) {
+        loadLevel(0);
+        return;
+      }
+
+      const bankSq = [];
+      for (let i = 0; i < bestPath.length - 1; i++) {
+        bankSq.push(distSqBetween(bestPath[i], bestPath[i + 1]));
+      }
+      for (let i = bankSq.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bankSq[i], bankSq[j]] = [bankSq[j], bankSq[i]];
+      }
+
+      state.isRandomLevel = true;
+      state.randomCounter += 1;
+      startLevelData({
+        id: `R${state.randomCounter}`,
+        steps: numSteps,
+        name: `Random Puzzle #${state.randomCounter}`,
+        desc: 'A freshly generated, guaranteed-solvable Pythagorean path!',
+        start: bestPath[0],
+        finish: bestPath[bestPath.length - 1],
+        bankSq,
+        solution: bestPath
+      });
+      renderLevelGroups();
+    }
+
+    function startLevelData(levelData) {
+      state.level = levelData;
+      state.bank = levelData.bankSq.map((distSq, idx) => ({ id: idx, distSq, used: false }));
+      state.selectedCardId = null;
+      state.path = [{ x: levelData.start.x, y: levelData.start.y, cardId: null, distSq: null }];
+      state.hoveredPoint = null;
+      state.hintPoint = null;
+      state.completedCurrent = false;
+
+      elLevelBadge.textContent = state.isRandomLevel ? 'Random' : `Level ${levelData.id}`;
+      elLevelStepsBadge.textContent = `${levelData.steps} Steps`;
+      elLevelTitle.textContent = levelData.name;
+      elLevelDesc.textContent = levelData.desc;
+      elVictoryOverlay.classList.add('hidden');
+      elLiveFormula.textContent = 'a² + b² = c²';
+      setFeedback('Hover or tap any grid dot to measure its Pythagorean distance.', 'info');
+
+      renderAll();
+    }
+
+    // --- Core Gameplay Logic ---
+
+    function isVisited(pt) {
+      return state.path.some(p => samePoint(p, pt));
+    }
+
+    function getCurrentPos() {
+      return state.path[state.path.length - 1];
+    }
+
+    function findMatchingCard(distSq) {
+      if (state.selectedCardId !== null) {
+        const card = state.bank.find(c => c.id === state.selectedCardId && !c.used);
+        return (card && card.distSq === distSq) ? card : null;
+      }
+      return state.bank.find(c => !c.used && c.distSq === distSq) || null;
+    }
+
+    function handleDotClick(pt) {
+      if (state.completedCurrent) return;
+      const curr = getCurrentPos();
+      if (samePoint(curr, pt)) return;
+
+      state.attemptedMoves += 1;
+
+      if (isVisited(pt)) {
+        state.wrongMoves += 1;
+        updateProgressUI();
+        setFeedback(`You already visited (${pt.x}, ${pt.y}). Choose a new dot!`, 'error');
+        return;
+      }
+
+      const dx = Math.abs(pt.x - curr.x);
+      const dy = Math.abs(pt.y - curr.y);
+      const dSq = dx * dx + dy * dy;
+      const distLabel = formatDist(dSq);
+      const card = findMatchingCard(dSq);
+
+      if (!card) {
+        state.wrongMoves += 1;
+        updateProgressUI();
+        if (state.selectedCardId !== null) {
+          const sel = state.bank.find(c => c.id === state.selectedCardId);
+          setFeedback(`That move is √(${dx}² + ${dy}²) = ${distLabel}, not your selected ${formatDist(sel.distSq)}!`, 'error');
+        } else {
+          setFeedback(`That move is √(${dx}² + ${dy}²) = ${distLabel}, which isn't in your remaining distance bank!`, 'error');
+        }
+        return;
+      }
+
+      const remainingAfter = state.bank.filter(c => !c.used && c.id !== card.id).length;
+      if (samePoint(pt, state.level.finish) && remainingAfter > 0) {
+        state.wrongMoves += 1;
+        updateProgressUI();
+        setFeedback(`Too early! You still have ${remainingAfter} unused distance${remainingAfter > 1 ? 's' : ''} left.`, 'error');
+        return;
+      }
+
+      // Commit valid move
+      card.used = true;
+      state.path.push({ x: pt.x, y: pt.y, cardId: card.id, distSq: dSq });
+      state.selectedCardId = null;
+      state.hintPoint = null;
+
+      if (remainingAfter === 0) {
+        if (samePoint(pt, state.level.finish)) {
+          state.completedCurrent = true;
+          if (state.isRandomLevel) {
+            state.completedRandomCount += 1;
+          } else {
+            state.completedLevelIds.add(state.level.id);
+          }
+          setFeedback(`Brilliant! You reached (${pt.x}, ${pt.y}) using every distance!`, 'success');
+          updateProgressUI();
+          renderLevelGroups();
+          showVictory();
+
+          // Trigger Dinosaur & Unicorn Celebration the moment 3 paths are reached!
+          if (getTotalSolvedPaths() >= 3 && !state.celebrationShown) {
+            state.celebrationShown = true;
+            setTimeout(openCelebrationModal, 450);
+          }
+        } else {
+          state.wrongMoves += 1;
+          updateProgressUI();
+          setFeedback(`All distances used, but you landed at (${pt.x}, ${pt.y}) instead of Finish (${state.level.finish.x}, ${state.level.finish.y}). Try Undo Move!`, 'error');
+        }
+      } else {
+        setFeedback(`Moved to (${pt.x}, ${pt.y}) using ${distLabel} = √(${dx}² + ${dy}²).`, 'success');
+      }
+
+      renderAll();
+    }
+
+    function undoMove() {
+      if (state.path.length <= 1) return;
+      const last = state.path.pop();
+      const card = state.bank.find(c => c.id === last.cardId);
+      if (card) card.used = false;
+      state.completedCurrent = false;
+      state.hintPoint = null;
+      elVictoryOverlay.classList.add('hidden');
+      setFeedback('Undid last move.', 'info');
+      renderAll();
+    }
+
+    function showHint() {
+      if (state.completedCurrent) return;
+      const sol = state.level.solution;
+      let onTrack = true;
+      for (let i = 0; i < state.path.length; i++) {
+        if (!sol[i] || !samePoint(state.path[i], sol[i])) {
+          onTrack = false;
+          break;
+        }
+      }
+
+      if (onTrack && state.path.length < sol.length) {
+        const nextPt = sol[state.path.length];
+        const dSq = distSqBetween(getCurrentPos(), nextPt);
+        state.hintPoint = nextPt;
+        setFeedback(`Hint: Try moving to (${nextPt.x}, ${nextPt.y}) using length ${formatDist(dSq)}!`, 'hint');
+        renderHint();
+      } else {
+        setFeedback('Hint: Your current route differs from the reference path—use Undo or Reset if you want a guided hint!', 'hint');
+      }
+    }
+
+    function showVictory() {
+      const lines = [];
+      for (let i = 1; i < state.path.length; i++) {
+        const prev = state.path[i - 1];
+        const curr = state.path[i];
+        const dx = Math.abs(curr.x - prev.x);
+        const dy = Math.abs(curr.y - prev.y);
+        lines.push(`<div>${i}. (${prev.x},${prev.y}) → (${curr.x},${curr.y}) : √(${dx}²+${dy}²) = <strong class="text-blue-800">${formatDist(curr.distSq)}</strong></div>`);
+      }
+      elVictorySummary.innerHTML = lines.join('');
+      const btnNext = document.getElementById('btn-victory-next');
+      if (state.isRandomLevel || state.currentLevelIndex >= LEVELS.length - 1) {
+        btnNext.textContent = 'New Random Puzzle →';
+      } else {
+        btnNext.textContent = `Next: Level ${state.currentLevelIndex + 2} →`;
+      }
+      elVictoryOverlay.classList.remove('hidden');
+    }
+
+    // --- Rendering ---
+
+    function renderLevelGroups() {
+      elLevelGroups.innerHTML = '';
+      const groups = ['3-Step (1–3)', '4-Step (4–5)', '5-Step (6–8)'];
+
+      groups.forEach(groupName => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'flex items-center gap-1.5 bg-[#faf8f3] border border-slate-200 rounded-xl px-2.5 py-1';
+
+        const label = document.createElement('span');
+        label.className = 'text-[11px] font-bold uppercase tracking-wider text-slate-500 mr-1';
+        label.textContent = groupName;
+        wrapper.appendChild(label);
+
+        LEVELS.forEach((lvl, idx) => {
+          if (lvl.group !== groupName) return;
+          const isActive = !state.isRandomLevel && state.currentLevelIndex === idx;
+          const isDone = state.completedLevelIds.has(lvl.id);
+
+          const btn = document.createElement('button');
+          btn.title = `Level ${lvl.id}: ${lvl.name}`;
+          btn.innerHTML = isDone ? `L${lvl.id} <span class="text-emerald-600">✓</span>` : `L${lvl.id}`;
+
+          if (isActive) {
+            btn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-[#16243b] text-white shadow-sm transition';
+            if (isDone) btn.innerHTML = `L${lvl.id} <span class="text-emerald-300">✓</span>`;
+          } else if (isDone) {
+            btn.className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100 transition';
+          } else {
+            btn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition';
+          }
+
+          btn.addEventListener('click', () => loadLevel(idx));
+          wrapper.appendChild(btn);
+        });
+
+        elLevelGroups.appendChild(wrapper);
+      });
+    }
+
+    function drawStaticGrid() {
+      layerGrid.innerHTML = '';
+      layerHitboxes.innerHTML = '';
+
+      for (let i = 0; i < GRID_SIZE; i++) {
+        const pH1 = toSvg(0, i);
+        const pH2 = toSvg(GRID_SIZE - 1, i);
+        layerGrid.appendChild(svgEl('line', {
+          x1: pH1.sx, y1: pH1.sy, x2: pH2.sx, y2: pH2.sy,
+          stroke: i === 0 ? '#64748b' : '#e2e8f0',
+          'stroke-width': i === 0 ? 1.6 : 1
+        }));
+
+        const pV1 = toSvg(i, 0);
+        const pV2 = toSvg(i, GRID_SIZE - 1);
+        layerGrid.appendChild(svgEl('line', {
+          x1: pV1.sx, y1: pV1.sy, x2: pV2.sx, y2: pV2.sy,
+          stroke: i === 0 ? '#64748b' : '#e2e8f0',
+          'stroke-width': i === 0 ? 1.6 : 1
+        }));
+
+        const xLbl = svgEl('text', {
+          x: pV1.sx, y: SVG_SIZE - 14,
+          'text-anchor': 'middle', 'font-size': '11',
+          'font-family': 'JetBrains Mono, monospace', fill: '#475569'
+        });
+        xLbl.textContent = i;
+        layerGrid.appendChild(xLbl);
+
+        const yLbl = svgEl('text', {
+          x: 18, y: pH1.sy + 4,
+          'text-anchor': 'middle', 'font-size': '11',
+          'font-family': 'JetBrains Mono, monospace', fill: '#475569'
+        });
+        yLbl.textContent = i;
+        layerGrid.appendChild(yLbl);
+      }
+
+      for (let x = 0; x < GRID_SIZE; x++) {
+        for (let y = 0; y < GRID_SIZE; y++) {
+          const { sx, sy } = toSvg(x, y);
+          layerGrid.appendChild(svgEl('circle', {
+            cx: sx, cy: sy, r: 3.3, fill: '#94a3b8'
+          }));
+
+          const hit = svgEl('circle', {
+            cx: sx, cy: sy, r: 18, fill: 'transparent', class: 'cursor-pointer'
+          });
+          hit.addEventListener('mouseenter', () => {
+            state.hoveredPoint = { x, y };
+            renderHelper();
+          });
+          hit.addEventListener('mouseleave', () => {
+            state.hoveredPoint = null;
+            renderHelper();
+          });
+          hit.addEventListener('click', () => handleDotClick({ x, y }));
+          layerHitboxes.appendChild(hit);
+        }
+      }
+    }
+
+    function renderHelper() {
+      layerHelper.innerHTML = '';
+      const pt = state.hoveredPoint;
+      const curr = getCurrentPos();
+
+      if (!pt || samePoint(pt, curr) || state.completedCurrent) {
+        elLiveFormula.textContent = 'a² + b² = c²';
+        return;
+      }
+
+      const dx = Math.abs(pt.x - curr.x);
+      const dy = Math.abs(pt.y - curr.y);
+      const dSq = dx * dx + dy * dy;
+      const distLabel = formatDist(dSq);
+      const valid = !isVisited(pt) && Boolean(findMatchingCard(dSq));
+
+      elLiveFormula.textContent = state.showHelper
+        ? `√(${dx}² + ${dy}²) = ${distLabel}`
+        : `(${curr.x},${curr.y}) → (${pt.x},${pt.y})`;
+
+      const p1 = toSvg(curr.x, curr.y);
+      const p2 = toSvg(pt.x, pt.y);
+      const corner = toSvg(pt.x, curr.y);
+      const strokeColor = valid ? '#15803d' : '#e11d48';
+
+      if (state.showHelper && dx > 0 && dy > 0) {
+        layerHelper.appendChild(svgEl('polygon', {
+          points: `${p1.sx},${p1.sy} ${corner.sx},${corner.sy} ${p2.sx},${p2.sy}`,
+          fill: valid ? 'rgba(21, 128, 61, 0.08)' : 'rgba(225, 29, 72, 0.06)'
+        }));
+        layerHelper.appendChild(svgEl('line', {
+          x1: p1.sx, y1: p1.sy, x2: corner.sx, y2: corner.sy,
+          stroke: '#64748b', 'stroke-width': 1.5, 'stroke-dasharray': '4 4'
+        }));
+        layerHelper.appendChild(svgEl('line', {
+          x1: corner.sx, y1: corner.sy, x2: p2.sx, y2: p2.sy,
+          stroke: '#64748b', 'stroke-width': 1.5, 'stroke-dasharray': '4 4'
+        }));
+
+        const lblX = svgEl('text', {
+          x: (p1.sx + corner.sx) / 2,
+          y: corner.sy + (p2.sy < corner.sy ? 14 : -6),
+          'text-anchor': 'middle', 'font-size': '11', 'font-weight': '700',
+          'font-family': 'JetBrains Mono, monospace', fill: '#334155'
+        });
+        lblX.textContent = dx;
+        layerHelper.appendChild(lblX);
+
+        const lblY = svgEl('text', {
+          x: corner.sx + (p1.sx < corner.sx ? 12 : -12),
+          y: (corner.sy + p2.sy) / 2 + 4,
+          'text-anchor': 'middle', 'font-size': '11', 'font-weight': '700',
+          'font-family': 'JetBrains Mono, monospace', fill: '#334155'
+        });
+        lblY.textContent = dy;
+        layerHelper.appendChild(lblY);
+      }
+
+      layerHelper.appendChild(svgEl('line', {
+        x1: p1.sx, y1: p1.sy, x2: p2.sx, y2: p2.sy,
+        stroke: strokeColor, 'stroke-width': 3, 'stroke-dasharray': '6 4', 'stroke-linecap': 'round'
+      }));
+
+      layerHelper.appendChild(svgEl('circle', {
+        cx: p2.sx, cy: p2.sy, r: 8.5,
+        fill: valid ? 'rgba(21, 128, 61, 0.18)' : 'rgba(225, 29, 72, 0.18)',
+        stroke: strokeColor, 'stroke-width': 2
+      }));
+    }
+
+    function renderPath() {
+      layerPath.innerHTML = '';
+      for (let i = 1; i < state.path.length; i++) {
+        const prev = state.path[i - 1];
+        const curr = state.path[i];
+        const p1 = toSvg(prev.x, prev.y);
+        const p2 = toSvg(curr.x, curr.y);
+
+        layerPath.appendChild(svgEl('line', {
+          x1: p1.sx, y1: p1.sy, x2: p2.sx, y2: p2.sy,
+          stroke: '#1d4ed8', 'stroke-width': 4, 'stroke-linecap': 'round', class: 'path-glow'
+        }));
+
+        const mx = (p1.sx + p2.sx) / 2;
+        const my = (p1.sy + p2.sy) / 2;
+        layerPath.appendChild(svgEl('rect', {
+          x: mx - 17, y: my - 10, width: 34, height: 20, rx: 6,
+          fill: '#ffffff', stroke: '#93c5fd', 'stroke-width': 1.5
+        }));
+        const txt = svgEl('text', {
+          x: mx, y: my + 4, 'text-anchor': 'middle', 'font-size': '11',
+          'font-weight': '700', 'font-family': 'JetBrains Mono, monospace', fill: '#1e3a8a'
+        });
+        txt.textContent = formatDist(curr.distSq);
+        layerPath.appendChild(txt);
+      }
+    }
+
+    function renderHint() {
+      layerHint.innerHTML = '';
+      if (!state.hintPoint) return;
+      const { sx, sy } = toSvg(state.hintPoint.x, state.hintPoint.y);
+      layerHint.appendChild(svgEl('circle', {
+        cx: sx, cy: sy, r: 15, fill: 'none', stroke: '#d97706',
+        'stroke-width': 3, 'stroke-dasharray': '4 3', class: 'pulse-ring'
+      }));
+      layerHint.appendChild(svgEl('circle', {
+        cx: sx, cy: sy, r: 8, fill: 'rgba(245, 158, 11, 0.35)', stroke: '#d97706', 'stroke-width': 2
+      }));
+    }
+
+    function renderNodes() {
+      layerNodes.innerHTML = '';
+
+      // Visited intermediate nodes
+      state.path.forEach((pt, idx) => {
+        if (idx === 0) return;
+        const { sx, sy } = toSvg(pt.x, pt.y);
+        layerNodes.appendChild(svgEl('circle', {
+          cx: sx, cy: sy, r: 6, fill: '#1d4ed8', stroke: '#ffffff', 'stroke-width': 2
+        }));
+      });
+
+      // Start node (Green Pin/Badge)
+      const st = toSvg(state.level.start.x, state.level.start.y);
+      layerNodes.appendChild(svgEl('circle', {
+        cx: st.sx, cy: st.sy, r: 10, fill: '#15803d', stroke: '#ffffff', 'stroke-width': 2.5
+      }));
+      const stLbl = svgEl('text', {
+        x: st.sx, y: st.sy + 3.5, 'text-anchor': 'middle', 'font-size': '9',
+        'font-weight': '800', fill: '#ffffff'
+      });
+      stLbl.textContent = 'S';
+      layerNodes.appendChild(stLbl);
+
+      // Finish node (Gold Star)
+      const fin = toSvg(state.level.finish.x, state.level.finish.y);
+      layerNodes.appendChild(svgEl('circle', {
+        cx: fin.sx, cy: fin.sy, r: 13, fill: 'rgba(245, 158, 11, 0.25)', class: 'pulse-ring'
+      }));
+      layerNodes.appendChild(svgEl('circle', {
+        cx: fin.sx, cy: fin.sy, r: 11, fill: '#f59e0b', stroke: '#ffffff', 'stroke-width': 2.5
+      }));
+      const finStar = svgEl('text', {
+        x: fin.sx, y: fin.sy + 4.5, 'text-anchor': 'middle', 'font-size': '13', fill: '#ffffff'
+      });
+      finStar.textContent = '★';
+      layerNodes.appendChild(finStar);
+
+      // Active position ring
+      const curr = getCurrentPos();
+      const cp = toSvg(curr.x, curr.y);
+      layerNodes.appendChild(svgEl('circle', {
+        cx: cp.sx, cy: cp.sy, r: 14, fill: 'none', stroke: '#1d4ed8', 'stroke-width': 2.5
+      }));
+    }
+
+    function renderBank() {
+      elBank.innerHTML = '';
+      const usedCount = state.bank.filter(c => c.used).length;
+      elBankCounter.textContent = `${usedCount} / ${state.bank.length} used`;
+
+      state.bank.forEach(card => {
+        const isSelected = state.selectedCardId === card.id;
+        const btn = document.createElement('button');
+        btn.disabled = card.used;
+
+        if (card.used) {
+          btn.className = 'dist-card py-2.5 px-3 rounded-xl border border-slate-200 bg-slate-100 text-slate-400 font-mono-math text-base font-bold flex items-center justify-center gap-1.5 line-through cursor-not-allowed';
+          btn.innerHTML = `<span>${formatDist(card.distSq)}</span><svg class="w-4 h-4 text-emerald-600 no-underline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+        } else if (isSelected) {
+          btn.className = 'dist-card py-2.5 px-3 rounded-xl border-2 border-blue-700 bg-blue-50 text-blue-900 font-mono-math text-base font-extrabold shadow-sm ring-2 ring-blue-200';
+          btn.textContent = formatDist(card.distSq);
+        } else {
+          btn.className = 'dist-card py-2.5 px-3 rounded-xl border border-slate-200 bg-[#fcfbf8] hover:border-blue-400 hover:bg-blue-50/40 text-[#16243b] font-mono-math text-base font-bold shadow-sm';
+          btn.textContent = formatDist(card.distSq);
+        }
+
+        btn.addEventListener('click', () => {
+          if (card.used) return;
+          state.selectedCardId = isSelected ? null : card.id;
+          setFeedback(
+            state.selectedCardId !== null
+              ? `Selected ${formatDist(card.distSq)}. Click a dot at that exact distance!`
+              : 'Selection cleared. Click any dot matching an unused distance.',
+            'info'
+          );
+          renderBank();
+          renderHelper();
+        });
+
+        elBank.appendChild(btn);
+      });
+    }
+
+    function renderPathLog() {
+      const curr = getCurrentPos();
+      elCurrentPos.textContent = `At (${curr.x}, ${curr.y})`;
+      elPathLog.innerHTML = state.path.map((pt, idx) => {
+        if (idx === 0) return `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-semibold">(${pt.x},${pt.y})</span>`;
+        return `<span class="text-slate-400">→</span><span class="px-2 py-0.5 rounded bg-blue-50 text-blue-900 font-semibold">(${pt.x},${pt.y}) <span class="text-slate-500">[${formatDist(pt.distSq)}]</span></span>`;
+      }).join(' ');
+      document.getElementById('btn-undo').disabled = state.path.length <= 1;
+    }
+
+    function renderAll() {
+      renderPath();
+      renderHint();
+      renderNodes();
+      renderHelper();
+      renderBank();
+      renderPathLog();
+    }
+
+    // --- Event Listeners ---
+
+    elToggleHelper.addEventListener('change', (e) => {
+      state.showHelper = e.target.checked;
+      renderHelper();
+    });
+
+    document.getElementById('btn-undo').addEventListener('click', undoMove);
+    document.getElementById('btn-reset').addEventListener('click', () => startLevelData(state.level));
+    document.getElementById('btn-hint').addEventListener('click', showHint);
+    document.getElementById('btn-random').addEventListener('click', generateRandomLevel);
+
+    document.getElementById('btn-victory-replay').addEventListener('click', () => startLevelData(state.level));
+    document.getElementById('btn-victory-next').addEventListener('click', () => {
+      if (state.isRandomLevel || state.currentLevelIndex >= LEVELS.length - 1) {
+        generateRandomLevel();
+      } else {
+        loadLevel(state.currentLevelIndex + 1);
+      }
+    });
+
+    // Celebration & Submission Events
+    elBtnReplayCelebration.addEventListener('click', openCelebrationModal);
+    document.getElementById('btn-unlocked-celebrate').addEventListener('click', openCelebrationModal);
+    document.getElementById('btn-keep-playing').addEventListener('click', closeCelebrationModal);
+    document.getElementById('btn-claim-token').addEventListener('click', () => {
+      closeCelebrationModal();
+      document.getElementById('submission-section').scrollIntoView({ behavior: 'smooth' });
+      setTimeout(() => elStudentName.focus(), 400);
+    });
+
+    elStudentName.addEventListener('input', updateGradeToken);
+
+    document.getElementById('btn-copy-token').addEventListener('click', () => {
+      updateGradeToken();
+      elGradeTokenBox.select();
+      elGradeTokenBox.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+      } catch (e) {
+        // Fallback if needed
+      }
+      const lbl = document.getElementById('copy-token-label');
+      lbl.textContent = 'Copied!';
+      setTimeout(() => { lbl.textContent = 'Copy Grade Token'; }, 1800);
+    });
+
+    // Guide Tabs
+    document.querySelectorAll('.guide-tab').forEach(tabBtn => {
+      tabBtn.addEventListener('click', () => {
+        const target = tabBtn.dataset.tab;
+        document.querySelectorAll('.guide-tab').forEach(b => {
+          const active = b.dataset.tab === target;
+          b.className = active
+            ? 'guide-tab py-3 px-2 text-center border-b-2 border-[#16243b] text-[#16243b] bg-white transition'
+            : 'guide-tab py-3 px-2 text-center border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition';
+        });
+        document.querySelectorAll('.guide-panel').forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== `tab-${target}`);
+        });
+      });
+    });
+
+    // Initialize
+    drawStaticGrid();
+    updateProgressUI();
+    loadLevel(0);
+  </script>
+</body>
+</html>
